@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Benny vs. Maxi – Schach</title>
+<meta name="theme-color" content="#0f1420">
+<meta name="description" content="Schach von Benny für Maxi – Bots, Legenden, 2 Spieler, Online-Fernschach und Analyse.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Schach">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand" data-go="menu"><span class="brand-icon">♞</span><span class="brand-text">Benny <em>vs.</em> Maxi</span></div>
+  <nav>
+    <button data-go="menu">Start</button>
+    <button data-open="dlg-bot">Gegen Bot</button>
+    <button data-open="dlg-legends">Legenden</button>
+    <button data-open="dlg-2p">2 Spieler</button>
+    <button data-go="online">Online</button>
+    <button data-go="analysis">Analyse</button>
+    <button data-go="games">Partien</button>
+  </nav>
+  <div class="top-right">
+    <span id="engine-pill" class="pill" title="Aktive Analyse-Engine">Engine: …</span>
+    <button class="icon-btn" data-open="dlg-settings" title="Einstellungen">⚙</button>
+  </div>
+</header>
+
+<main>
+  <!-- ================= Startbildschirm ================= -->
+  <section id="screen-menu" class="screen active">
+    <div class="hero">
+      <h1>Schach für <span class="accent">Maxi</span></h1>
+      <p class="sub">Gebaut von Benny. Kommentiert von Benny. Gewonnen von … mal sehen.</p>
+      <div id="online-badge" class="online-badge hidden"></div>
+    </div>
+    <div class="cards">
+      <div class="card" data-open="dlg-bot"><div class="card-icon">♚</div><h3>Gegen Bot</h3><p>Elo 400 bis Maximum, Bullet bis 10 Minuten.</p></div>
+      <div class="card" data-open="dlg-legends"><div class="card-icon">♛</div><h3>Legenden</h3><p>Magnus, Garry, Bobby, Hikaru, Anatoly – als Fan-Bots.</p></div>
+      <div class="card" data-open="dlg-2p"><div class="card-icon">♜</div><h3>2 Spieler</h3><p>Brüderduell an einem Bildschirm, mit Uhr.</p></div>
+      <div class="card" data-go="online"><div class="card-icon">♞</div><h3>Online</h3><p>Fernschach per Link – 1 Tag bis 1 Woche pro Zug.</p></div>
+      <div class="card" data-go="analysis"><div class="card-icon">♝</div><h3>Analysezentrum</h3><p>Partien prüfen, Stellungen aufbauen, beste Züge sehen.</p></div>
+    </div>
+    <div class="install-box hidden" id="install-box">
+      <div><b>Als App installieren</b><div class="small sub" id="install-text"></div></div>
+      <button class="primary hidden" id="install-btn">Installieren</button>
+    </div>
+  </section>
+
+  <!-- ================= Spiel/Analyse ================= -->
+  <section id="screen-game" class="screen">
+    <div class="game-wrap">
+      <div class="evalbar" id="evalbar" title="Bewertung"><div class="evalbar-fill" id="evalbar-fill"></div><span id="evalbar-text">0.0</span></div>
+      <div class="board-col">
+        <div class="board-holder">
+          <div id="board" class="board"></div>
+        </div>
+        <div id="editor-bar" class="editor-bar hidden">
+          <div class="palette" id="palette"></div>
+          <div class="editor-opts">
+            <label>Am Zug:
+              <select id="ed-side"><option value="w">Weiß</option><option value="b">Schwarz</option></select>
+            </label>
+            <label><input type="checkbox" id="ed-K" checked> O-O ♔</label>
+            <label><input type="checkbox" id="ed-Q" checked> O-O-O ♔</label>
+            <label><input type="checkbox" id="ed-k" checked> O-O ♚</label>
+            <label><input type="checkbox" id="ed-q" checked> O-O-O ♚</label>
+          </div>
+          <div class="editor-btns">
+            <button id="ed-start">Grundstellung</button>
+            <button id="ed-clear">Leeres Brett</button>
+            <button id="ed-flip">Drehen</button>
+            <button id="ed-done" class="primary">Fertig → Analysieren</button>
+          </div>
+          <div class="hint">Figur wählen, dann aufs Feld tippen. Gleiche Figur nochmal = löschen. ✕ = Radierer.</div>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <!-- Spielmodus -->
+        <div id="play-panel">
+          <div class="player-card" id="card-top">
+            <div class="avatar" id="av-top">?</div>
+            <div class="pinfo"><div class="pname" id="name-top">—</div><div class="psub" id="sub-top"></div></div>
+            <div class="clock" id="clock-top">--:--</div>
+          </div>
+          <div class="commentary" id="commentary">
+            <div class="c-avatar">B</div>
+            <div class="c-bubble"><div class="c-who">Benny</div><div class="c-text" id="comment-text">Bereit, wenn du es bist.</div></div>
+          </div>
+          <div class="corr-bar hidden" id="corr-bar">
+            <div class="corr-status" id="corr-status"></div>
+            <div class="corr-btns" id="corr-btns"></div>
+          </div>
+          <div class="opening" id="opening-name">&nbsp;</div>
+          <div class="movelist" id="movelist"></div>
+          <div class="nav-row">
+            <button id="nav-first" title="Anfang">|◀</button>
+            <button id="nav-prev" title="Zurück (←)">◀</button>
+            <button id="nav-next" title="Vor (→)">▶</button>
+            <button id="nav-last" title="Ende">▶|</button>
+            <button id="btn-flip" title="Brett drehen">⇅</button>
+          </div>
+          <div class="action-row" id="play-actions">
+            <button id="btn-undo">↶ Zurück</button>
+            <button id="btn-draw">½ Remis</button>
+            <button id="btn-resign" class="danger">⚑ Aufgeben</button>
+          </div>
+          <div class="player-card" id="card-bottom">
+            <div class="avatar" id="av-bottom">?</div>
+            <div class="pinfo"><div class="pname" id="name-bottom">—</div><div class="psub" id="sub-bottom"></div></div>
+            <div class="clock" id="clock-bottom">--:--</div>
+          </div>
+        </div>
+
+        <!-- Analysemodus -->
+        <div id="analysis-panel" class="hidden">
+          <div class="an-head">
+            <h3>Analysezentrum</h3>
+            <span class="pill small" id="an-depth">Tiefe –</span>
+          </div>
+          <div class="engine-lines" id="engine-lines"></div>
+          <div class="an-actions">
+            <button id="an-review" class="primary">Partie analysieren</button>
+            <button id="an-editor">Stellung aufbauen</button>
+            <button id="an-toggle">Engine aus</button>
+          </div>
+          <div class="review-progress hidden" id="review-progress"><div id="review-bar"></div><span id="review-text"></span></div>
+          <div class="review-summary hidden" id="review-summary"></div>
+          <div class="evalgraph" id="evalgraph"></div>
+          <div class="opening" id="an-opening">&nbsp;</div>
+          <div class="movelist" id="an-movelist"></div>
+          <div class="nav-row">
+            <button id="an-first">|◀</button><button id="an-prev">◀</button><button id="an-next">▶</button><button id="an-last">▶|</button><button id="an-flip">⇅</button>
+          </div>
+          <div class="io-row">
+            <button id="an-new">Neues Brett</button>
+            <button id="an-import">PGN/FEN laden</button>
+            <button id="an-export">PGN kopieren</button>
+            <button id="an-play">Ab hier gegen Bot</button>
+          </div>
+          <div class="move-feedback" id="move-feedback"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= Online / Fernschach ================= -->
+  <section id="screen-online" class="screen">
+    <div class="games-page">
+      <h2>Online-Fernschach</h2>
+      <p class="sub">So läuft's: Du ziehst, schickst den Link per WhatsApp, Maxi tippt drauf, zieht und schickt zurück. Ohne Konto und ohne Server – der Link enthält die ganze Partie.</p>
+      <div class="online-actions">
+        <button class="primary" data-open="dlg-corr">+ Neue Online-Partie</button>
+        <button id="corr-paste">Link einfügen</button>
+      </div>
+      <div id="corr-hosting-hint" class="warn hidden"></div>
+      <div id="corr-list" class="games-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= Gespeicherte Partien ================= -->
+  <section id="screen-games" class="screen">
+    <div class="games-page">
+      <h2>Gespeicherte Partien</h2>
+      <p class="sub">Jede beendete Partie wird automatisch auf diesem Gerät gespeichert (im Browser).</p>
+      <div id="games-list" class="games-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= Dialoge ================= -->
+<div class="overlay hidden" id="overlay"></div>
+
+<div class="dialog hidden" id="dlg-bot">
+  <h2>Gegen Bot spielen</h2>
+  <label class="field">Dein Name <input id="bot-name" type="text" maxlength="16" value="Maxi"></label>
+  <div class="field">
+    <div class="elo-head">Stärke: <b id="elo-val">1200</b> <span id="elo-label" class="pill small">Fortgeschritten</span></div>
+    <input type="range" id="elo" min="400" max="2400" step="100" value="1200">
+    <div class="elo-scale"><span>400</span><span>1200</span><span>2000</span><span>Max</span></div>
+  </div>
+  <div class="field"><div>Bedenkzeit</div><div class="seg" id="bot-tc"></div></div>
+  <div class="field"><div>Farbe</div>
+    <div class="seg" id="bot-color">
+      <button data-v="w">♔ Weiß</button><button data-v="r" class="on">🎲 Zufall</button><button data-v="b">♚ Schwarz</button>
+    </div>
+  </div>
+  <div class="dlg-btns"><button data-close>Abbrechen</button><button id="bot-start" class="primary">Los geht's</button></div>
+</div>
+
+<div class="dialog hidden wide" id="dlg-legends">
+  <h2>Legenden-Bots</h2>
+  <p class="sub small">Fan-Bots: Eröffnungsrepertoire und Spielstil sind grob nachempfunden. Keine echte Kopie der Spieler und nicht offiziell.</p>
+  <div class="legend-grid" id="legend-grid"></div>
+  <label class="field">Dein Name <input id="leg-name" type="text" maxlength="16" value="Maxi"></label>
+  <div class="field"><div>Bedenkzeit</div><div class="seg" id="leg-tc"></div></div>
+  <div class="field"><div>Farbe</div>
+    <div class="seg" id="leg-color">
+      <button data-v="w">♔ Weiß</button><button data-v="r" class="on">🎲 Zufall</button><button data-v="b">♚ Schwarz</button>
+    </div>
+  </div>
+  <div class="dlg-btns"><button data-close>Abbrechen</button><button id="leg-start" class="primary">Herausfordern</button></div>
+</div>
+
+<div class="dialog hidden" id="dlg-2p">
+  <h2>2 Spieler</h2>
+  <label class="field">Weiß <input id="p2-white" type="text" maxlength="16" value="Benny"></label>
+  <label class="field">Schwarz <input id="p2-black" type="text" maxlength="16" value="Maxi"></label>
+  <button class="link-btn" id="p2-swap">⇄ Farben tauschen</button>
+  <div class="field"><div>Bedenkzeit</div><div class="seg" id="p2-tc"></div></div>
+  <label class="field check"><input type="checkbox" id="p2-autoflip"> Brett nach jedem Zug drehen</label>
+  <div class="dlg-btns"><button data-close>Abbrechen</button><button id="p2-start" class="primary">Duell starten</button></div>
+</div>
+
+<div class="dialog hidden" id="dlg-corr">
+  <h2>Neue Online-Partie</h2>
+  <label class="field">Dein Name <input id="corr-me" type="text" maxlength="16" value="Benny"></label>
+  <label class="field">Gegner <input id="corr-opp" type="text" maxlength="16" value="Maxi"></label>
+  <div class="field"><div>Deine Farbe</div>
+    <div class="seg" id="corr-color">
+      <button data-v="w" class="on">♔ Weiß</button><button data-v="r">🎲 Zufall</button><button data-v="b">♚ Schwarz</button>
+    </div>
+  </div>
+  <div class="field"><div>Zeit pro Zug</div><div class="seg" id="corr-tc"></div></div>
+  <p class="small sub">Wer die Zeit für seinen Zug überschreitet, verliert.</p>
+  <div class="dlg-btns"><button data-close>Abbrechen</button><button id="corr-start" class="primary">Partie erstellen</button></div>
+</div>
+
+<div class="dialog hidden" id="dlg-who">
+  <h2>Wer bist du?</h2>
+  <p class="sub" id="who-text">Diese Partie ist neu auf diesem Gerät.</p>
+  <div class="who-btns" id="who-btns"></div>
+</div>
+
+<div class="dialog hidden" id="dlg-share">
+  <h2 id="share-title">Zug senden</h2>
+  <p class="sub" id="share-sub">Schick diesen Link an deinen Gegner:</p>
+  <textarea id="share-url" rows="4" readonly></textarea>
+  <div class="dlg-btns share-btns">
+    <button id="share-copy">Kopieren</button>
+    <button id="share-wa" class="wa">WhatsApp</button>
+    <button id="share-native" class="primary hidden">Teilen …</button>
+  </div>
+  <div class="dlg-btns"><button data-close>Fertig</button></div>
+</div>
+
+<div class="dialog hidden" id="dlg-link">
+  <h2>Link einfügen</h2>
+  <p class="sub small">Den Link aus der Nachricht hier einfügen (gedrückt halten → Einfügen).</p>
+  <textarea id="link-text" rows="4" placeholder="https://…#fs=…"></textarea>
+  <div class="dlg-btns"><button data-close>Abbrechen</button><button id="link-go" class="primary">Öffnen</button></div>
+</div>
+
+<div class="dialog hidden" id="dlg-settings">
+  <h2>Einstellungen</h2>
+  <label class="field check"><input type="checkbox" id="set-sound" checked> Sounds</label>
+  <label class="field check"><input type="checkbox" id="set-comments" checked> Bennys Sprüche</label>
+  <label class="field check"><input type="checkbox" id="set-evalplay"> Bewertungsbalken während des Spiels zeigen</label>
+  <label class="field check"><input type="checkbox" id="set-dots" checked> Mögliche Züge anzeigen</label>
+  <label class="field">Analysezeit pro Zug (Partie-Analyse)
+    <select id="set-reviewtime"><option value="400">Schnell</option><option value="900" selected>Normal</option><option value="2000">Gründlich</option></select>
+  </label>
+  <div class="field small" id="engine-info"></div>
+  <div class="field small sub" id="version-info"></div>
+  <div class="dlg-btns"><button data-close class="primary">Fertig</button></div>
+</div>
+
+<div class="dialog hidden" id="dlg-import">
+  <h2>PGN oder FEN laden</h2>
+  <textarea id="import-text" rows="9" placeholder="PGN einfügen (1. e4 e5 2. Nf3 …) oder FEN"></textarea>
+  <div class="dlg-btns"><button data-close>Abbrechen</button><button id="import-go" class="primary">Laden</button></div>
+</div>
+
+<div class="dialog hidden" id="dlg-result">
+  <div class="result-icon" id="result-icon">♚</div>
+  <h2 id="result-title">Partie beendet</h2>
+  <p id="result-reason" class="sub"></p>
+  <p id="result-comment" class="result-comment"></p>
+  <div class="dlg-btns"><button id="res-menu">Menü</button><button id="res-again">Revanche</button><button id="res-analyze" class="primary">Analysieren</button></div>
+</div>
+
+<div class="dialog hidden small-dlg" id="dlg-promo">
+  <h3>Umwandeln in</h3>
+  <div class="promo-row" id="promo-row"></div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<!-- Optional: Stockfish (siehe README). Fehlt er, läuft automatisch die eingebaute Engine. -->
+<script src="engine/stockfish_embedded.js"></script>
+<script src="js/core.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/engine-host.js"></script>
+<script src="js/openings.js"></script>
+<script src="js/comments.js"></script>
+<script src="js/board.js"></script>
+<script src="js/app.js"></script>
+<script src="js/online.js"></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>
